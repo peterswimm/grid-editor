@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "settings": {
+    "debounceMs": 150,
+    "forwardElementsTo": ""
+  },
+  "contexts": [
+    {
+      "name": "davinci/color",
+      "match": { "app": ["DaVinci Resolve*", "Resolve"], "layer": "color" },
+      "page": 2,
+      "midi": { "channel": 3, "base": 16 },
+      "elements": { "0": 16, "1": 17, "2": 18, "3": 19 }
+    },
+    {
+      "name": "davinci",
+      "match": { "app": ["DaVinci Resolve*", "Resolve"] },
+      "page": 2,
+      "midi": { "channel": 3, "base": 16 }
+    },
+    {
+      "name": "ableton/session",
+      "match": { "app": ["Ableton Live*", "Live"] },
+      "page": 1,
+      "midi": { "channel": 0, "base": 32 },
+      "modules": {
+        "1,0": { "midi": { "channel": 1 } }
+      }
+    },
+    {
+      "name": "rituals",
+      "match": { "app": ["Rituals*"] },
+      "page": 3,
+      "midi": { "channel": 8, "base": 64 }
+    }
+  ],
+  "fallback": {
+    "name": "desktop",
+    "page": 0
+  }
+}

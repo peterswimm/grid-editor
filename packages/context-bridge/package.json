@@ -1,0 +1,14 @@
+{
+  "name": "context-bridge",
+  "version": "0.1.0",
+  "description": "Context Bridge",
+  "author": "toilville",
+  "license": "GPL-3.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "grid_editor": {
+    "shortDescription": "Re-map modules automatically as desktop focus changes"
+  }
+}

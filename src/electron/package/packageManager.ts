@@ -165,7 +165,9 @@ process.parentPort.on("message", async (e) => {
       case "send-to-package":
         //... send data.message through to each plugin for dedicated processing
         // add the following to a codeblock: package_send("package_name", 123.3, 22, "hello")
-        let args = JSON.parse(`[${data.message}]`);
+        // `data.args` is the already-structured form the Editor itself uses to
+        // answer a package; `data.message` is the raw text a module sends.
+        let args = data.args ? [...data.args] : JSON.parse(`[${data.message}]`);
         let packageId = args.shift();
         if (!currentlyLoadedPackages.get(packageId)) {
           process.parentPort?.postMessage({
@@ -178,7 +180,9 @@ process.parentPort.on("message", async (e) => {
           });
           break;
         }
-        await currentlyLoadedPackages.get(packageId).sendMessage(args);
+        await currentlyLoadedPackages
+          .get(packageId)
+          .sendMessage(args, data.source);
         break;
       default: {
         console.log(`Package Manager: Unknown message type of ${e.data.type}`);

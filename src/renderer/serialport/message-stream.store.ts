@@ -303,9 +303,16 @@ export class MessageStream {
 
       if (class_descr.class_name === "PACKAGE") {
         // package_send("package-name", {"elem": 0, "xy": "0;0"}, 2.123, 2, "mic_volume")
+        // The source module travels alongside the payload: a package that acts
+        // per module would otherwise need every script to repeat its own
+        // position in the arguments.
         window.packageManagerPort?.postMessage({
           type: "send-to-package",
           message: class_descr.class_parameters.TEXT,
+          source: {
+            dx: class_descr.brc_parameters.SX,
+            dy: class_descr.brc_parameters.SY,
+          },
         });
       }
 

@@ -44,6 +44,8 @@
   import VersionUpdateBar from "./main/VersionUpdateBar.svelte";
   import "redefine-custom-elements";
   import { runtime_manager } from "./runtime/runtime-manager.store";
+  import { GridProfileData, GridPresetData } from "./runtime/runtime";
+  import { loadPreset, loadProfile } from "./runtime/operations";
   import { get } from "svelte/store";
 
   let shapeSelected;
@@ -106,6 +108,83 @@
     new Modal.Window(QuitApp).show();
   });
 
+  /**
+   * Send a message back to the package that asked for something.
+   *
+   * Packages already reach the Editor through `sendMessageToEditor`; this is the
+   * return path, using the same `send-to-package` channel a module's
+   * `package_send` travels on.
+   */
+  function replyToPackage(packageId: string, ...args: unknown[]) {
+    if (!packageId) {
+      return;
+    }
+    window.packageManagerPort?.postMessage({
+      type: "send-to-package",
+      args: [packageId, ...args],
+    });
+  }
+
+  /**
+   * Load a whole profile onto one module page on a package's behalf.
+   *
+   * The profile is taken in the shape profiles are shared in (the same one the
+   * profile cloud and exported profile files use), so a package can hand over a
+   * profile it fetched or generated without knowing the Editor's internals.
+   */
+  async function loadProfileForPackage(data) {
+    const { dx, dy, page = 0 } = data;
+    const runtime = get(runtime_manager).active.runtime;
+    const target = runtime.findPage(dx, dy, page);
+    if (typeof target === "undefined") {
+      replyToPackage(
+        data.packageId,
+        "load-profile-failed",
+        `no module at ${dx},${dy} page ${page}`,
+      );
+      return;
+    }
+
+    try {
+      const profile = GridProfileData.createFromCloudData(data.profile);
+      await loadProfile(profile, target);
+      replyToPackage(data.packageId, "load-profile-done", dx, dy, page);
+    } catch (e) {
+      replyToPackage(data.packageId, "load-profile-failed", `${e}`);
+    }
+  }
+
+  /** Load a single element preset on a package's behalf. */
+  async function loadPresetForPackage(data) {
+    const { dx, dy, page = 0, element } = data;
+    const runtime = get(runtime_manager).active.runtime;
+    const target = runtime.findElement(dx, dy, page, element);
+    if (typeof target === "undefined") {
+      replyToPackage(
+        data.packageId,
+        "load-preset-failed",
+        `no element ${element} at ${dx},${dy} page ${page}`,
+      );
+      return;
+    }
+
+    try {
+      const preset = GridPresetData.createFromCloudData(data.preset);
+      if (!preset.isCompatible(target.type)) {
+        replyToPackage(
+          data.packageId,
+          "load-preset-failed",
+          `preset type ${preset.element.type} does not fit element ${element}`,
+        );
+        return;
+      }
+      await loadPreset(preset, target);
+      replyToPackage(data.packageId, "load-preset-done", dx, dy, page, element);
+    } catch (e) {
+      replyToPackage(data.packageId, "load-preset-failed", `${e}`);
+    }
+  }
+
   async function handlePackageManagerMessage(event) {
     $appSettings.packageManagerRunning = true;
     const data = event.data;
@@ -150,9 +229,30 @@
         get(runtime_manager)
           .active.runtime.change_page(data.num)
           .catch((e) => {
-            //Silently handle exception if operation is not available
-            console.error(e);
+            // The runtime refuses page changes while the Editor holds unsaved
+            // element edits. A package driving pages automatically has no way to
+            // know that unless we say so, so surface it and tell the sender.
+            logger.set({
+              type: "alert",
+              classname: "pagechange",
+              mode: 0,
+              message: e,
+            });
+            replyToPackage(
+              data.packageId,
+              "page-change-failed",
+              data.num,
+              `${e}`,
+            );
           });
+        break;
+      }
+      case "load-profile": {
+        loadProfileForPackage(data);
+        break;
+      }
+      case "load-preset": {
+        loadPresetForPackage(data);
         break;
       }
       case "persist-github-package": {

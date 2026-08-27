@@ -13,6 +13,7 @@ const { MATCH_FIELDS } = require("./resolver");
  */
 
 const DEFAULT_SETTINGS = Object.freeze({ debounceMs: 150 });
+const DEFAULT_ANNOUNCE_PORT = 9009;
 const DEFAULT_FALLBACK = Object.freeze({ name: "desktop" });
 
 const BEHAVIOUR_KEYS = ["page", "midi", "elements", "actions"];
@@ -210,12 +211,49 @@ function validateBindings(input) {
   if (input.settings !== undefined) {
     if (!isPlainObject(input.settings)) {
       problems.push("settings must be an object");
-    } else if (input.settings.debounceMs !== undefined) {
-      const value = input.settings.debounceMs;
-      if (!Number.isInteger(value) || value < 0 || value > 5000) {
-        problems.push("settings.debounceMs must be an integer 0-5000");
-      } else {
-        document.settings.debounceMs = value;
+    } else {
+      if (input.settings.debounceMs !== undefined) {
+        const value = input.settings.debounceMs;
+        if (!Number.isInteger(value) || value < 0 || value > 5000) {
+          problems.push("settings.debounceMs must be an integer 0-5000");
+        } else {
+          document.settings.debounceMs = value;
+        }
+      }
+
+      if (input.settings.forwardElementsTo !== undefined) {
+        if (typeof input.settings.forwardElementsTo !== "string") {
+          problems.push("settings.forwardElementsTo must be a package id");
+        } else {
+          document.settings.forwardElementsTo =
+            input.settings.forwardElementsTo;
+        }
+      }
+
+      if (input.settings.announce !== undefined) {
+        const announce = input.settings.announce;
+        if (!isPlainObject(announce)) {
+          problems.push(
+            'settings.announce must be an object like { "host": "...", "port": 9009 }',
+          );
+        } else if (
+          typeof announce.host !== "string" ||
+          announce.host.trim() === ""
+        ) {
+          problems.push("settings.announce.host is required");
+        } else if (
+          announce.port !== undefined &&
+          (!Number.isInteger(announce.port) ||
+            announce.port < 1 ||
+            announce.port > 65535)
+        ) {
+          problems.push("settings.announce.port must be an integer 1-65535");
+        } else {
+          document.settings.announce = {
+            host: announce.host,
+            port: announce.port ?? DEFAULT_ANNOUNCE_PORT,
+          };
+        }
       }
     }
   }

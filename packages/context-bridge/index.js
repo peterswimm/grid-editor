@@ -5,6 +5,7 @@ const path = require("path");
 
 const { BROADCAST } = require("./lib/contract");
 const { Bridge } = require("./lib/bridge");
+const { createAnnouncer } = require("./lib/announce");
 const { pageFor } = require("./lib/script");
 
 /**
@@ -22,6 +23,7 @@ const EXAMPLE_FILE = path.join(__dirname, "bindings.example.json");
 
 let editor;
 let bridge;
+let announcer;
 let watcher;
 let reloadTimer;
 
@@ -84,6 +86,17 @@ function readBindings() {
   }
 }
 
+function syncAnnouncer() {
+  announcer?.close();
+  announcer = undefined;
+
+  const announce = bridge.document.settings.announce;
+  if (!announce) {
+    return;
+  }
+  announcer = createAnnouncer({ ...announce, log });
+}
+
 function loadBindings() {
   const problems = bridge.loadBindings(readBindings());
   if (problems.length > 0) {
@@ -91,6 +104,7 @@ function loadBindings() {
       `Context Bridge: ${problems.length} problem(s) in bindings.json — see the package debug log`,
     );
   }
+  syncAnnouncer();
   // The document may have renamed or reordered contexts, so whatever the
   // hardware was told no longer means what it used to.
   bridge.invalidate();
@@ -133,6 +147,15 @@ async function loadPackage(editorApi, persistedData) {
     log,
   });
 
+  bridge.onContext((resolved) => {
+    announcer?.announce({
+      type: "context",
+      id: resolved.id,
+      name: resolved.name,
+      page: resolved.context?.page ?? null,
+    });
+  });
+
   const problems = loadBindings();
   watchBindings();
 
@@ -170,6 +193,8 @@ async function unloadPackage() {
   clearTimeout(reloadTimer);
   watcher?.close();
   watcher = undefined;
+  announcer?.close();
+  announcer = undefined;
   bridge?.tracker.cancel();
 
   editor?.sendMessageToEditor({

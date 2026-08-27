@@ -199,3 +199,34 @@ test("an unmapped app falls back rather than leaving the last mapping in place",
   assert.deepEqual(calls.pages, [1, 0]);
   assert.match(calls.lua.at(-1).script, /ctx_set\(0,"desktop"\)/);
 });
+
+test("every applied context reaches context listeners", () => {
+  const { bridge, calls } = harness({ bindings: LIVE_AND_RESOLVE });
+  const seen = [];
+  const off = bridge.onContext((resolved, addresses) =>
+    seen.push({ name: resolved.name, targets: addresses.length }),
+  );
+
+  bridge.setDesktopState({ app: "Live" });
+  bridge.setDesktopState({ app: "Resolve" });
+
+  assert.deepEqual(seen, [
+    { name: "live", targets: 1 },
+    { name: "resolve", targets: 1 },
+  ]);
+
+  off();
+  bridge.setDesktopState({ app: "Mail" });
+  assert.equal(seen.length, 2);
+  assert.ok(calls.lua.length > 2);
+});
+
+test("a module saying hello also notifies context listeners", () => {
+  const { bridge } = harness({ bindings: LIVE_AND_RESOLVE });
+  const seen = [];
+  bridge.onContext((resolved) => seen.push(resolved.name));
+
+  bridge.handleReport(["hi", 1], { dx: 0, dy: 0 });
+
+  assert.deepEqual(seen, ["desktop"]);
+});

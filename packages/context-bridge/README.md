@@ -120,16 +120,18 @@ first load, and re-read whenever it changes on disk.
 }
 ```
 
-| Key                                   | Meaning                                                   |
-| ------------------------------------- | --------------------------------------------------------- |
-| `match.app` / `.title` / `.path`      | reported by the focus source                              |
-| `match.transport` / `.layer`          | pushed in by another source (see below)                   |
-| `page`                                | page to switch the chain to; omit to leave the page alone |
-| `midi.channel` / `.command` / `.base` | pin the automatic MIDI mapping                            |
-| `elements`                            | `{ "<element index>": <CC or note number> }`              |
-| `actions`                             | `[{ "element": 3, "event": 0, "file": "01/03/00.cfg" }]`  |
-| `modules`                             | per-position overrides, keyed `"dx,dy"` or `"*"`          |
-| `fallback`                            | applied when nothing matches, so the surface stays usable |
+| Key                                   | Meaning                                                          |
+| ------------------------------------- | ---------------------------------------------------------------- |
+| `match.app` / `.title` / `.path`      | reported by the focus source                                     |
+| `match.transport` / `.layer`          | pushed in by another source (see below)                          |
+| `page`                                | page to switch the chain to; omit to leave the page alone        |
+| `midi.channel` / `.command` / `.base` | pin the automatic MIDI mapping                                   |
+| `elements`                            | `{ "<element index>": <CC or note number> }`                     |
+| `actions`                             | `[{ "element": 3, "event": 0, "file": "01/03/00.cfg" }]`         |
+| `modules`                             | per-position overrides, keyed `"dx,dy"` or `"*"`                 |
+| `fallback`                            | applied when nothing matches, so the surface stays usable        |
+| `settings.announce`                   | `{ "host": ..., "port": 9009 }` — broadcast contexts as UDP JSON |
+| `settings.forwardElementsTo`          | package id to forward element reports to                         |
 
 Patterns are case-insensitive, take `*` as a wildcard, and accept an array to
 mean any-of. Every field named in a `match` block must hold.

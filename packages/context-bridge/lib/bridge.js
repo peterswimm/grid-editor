@@ -35,6 +35,7 @@ class Bridge {
     /** Modules that have announced themselves, keyed "dx,dy". */
     this.modules = new Map();
     this.elementListeners = new Set();
+    this.contextListeners = new Set();
 
     this.loadBindings({});
   }
@@ -89,6 +90,10 @@ class Bridge {
       this.transport.executeLua(buildContextScript(resolved, address), address);
     }
 
+    for (const listener of this.contextListeners) {
+      listener(resolved, addresses);
+    }
+
     this.log(`context ${resolved.name} -> ${addresses.length} target(s)`);
   }
 
@@ -139,6 +144,12 @@ class Bridge {
     }
 
     return report;
+  }
+
+  /** Called whenever a context is pushed to the hardware. */
+  onContext(listener) {
+    this.contextListeners.add(listener);
+    return () => this.contextListeners.delete(listener);
   }
 
   /** Called for every element report, with the context that was active. */

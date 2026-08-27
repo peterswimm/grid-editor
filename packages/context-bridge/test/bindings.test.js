@@ -205,3 +205,39 @@ test("module overrides layer over the context, exact selector last", () => {
 test("behaviourFor tolerates a missing address and a bare context", () => {
   assert.deepEqual(behaviourFor({ name: "x" }, undefined), {});
 });
+
+test("announce needs a host and takes a default port", () => {
+  const { document, problems } = validateBindings({
+    settings: { announce: { host: "tulip.local" } },
+  });
+  assert.deepEqual(problems, []);
+  assert.deepEqual(document.settings.announce, {
+    host: "tulip.local",
+    port: 9009,
+  });
+});
+
+test("a malformed announce block is reported", () => {
+  for (const announce of [
+    { port: 9009 },
+    { host: "" },
+    { host: "x", port: 0 },
+    "tulip.local",
+  ]) {
+    const { document, problems } = validateBindings({ settings: { announce } });
+    assert.ok(problems.length > 0, JSON.stringify(announce));
+    assert.equal(document.settings.announce, undefined);
+  }
+});
+
+test("forwardElementsTo must be a package id", () => {
+  assert.ok(
+    validateBindings({ settings: { forwardElementsTo: 5 } }).problems.length >
+      0,
+  );
+  assert.equal(
+    validateBindings({ settings: { forwardElementsTo: "package-ableton-js" } })
+      .document.settings.forwardElementsTo,
+    "package-ableton-js",
+  );
+});
